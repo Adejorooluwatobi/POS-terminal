@@ -57,9 +57,14 @@ export class ProductService {
 
   private mapDtoToProduct = (dto: any): Product | null => {
     const currentStoreId = this.auth.currentStaff()?.store || localStorage.getItem('store_id');
-    
+    const storeStocks = Array.isArray(dto.storeStocks) ? dto.storeStocks : [];
+    const matchedStoreStock = currentStoreId
+      ? storeStocks.find((s: any) => s.storeId?.toLowerCase() === currentStoreId.toLowerCase())
+      : null;
+
     // Only filter out products registered strictly to a different store if store is assigned
-    if (currentStoreId && dto.storeId && dto.storeId !== currentStoreId) {
+    // and this store does not hold any inventory for the product
+    if (currentStoreId && dto.storeId && dto.storeId !== currentStoreId && !matchedStoreStock) {
       return null;
     }
 
@@ -78,6 +83,9 @@ export class ProductService {
     }
 
     const catName = dto.categoryName || dto.category?.name || dto.category || 'all';
+    const resolvedStock = matchedStoreStock
+      ? (matchedStoreStock.quantityAvailable ?? matchedStoreStock.quantityOnHand ?? 0)
+      : (dto.quantityAvailable ?? dto.stockLevel ?? dto.stock ?? dto.stockQuantity ?? dto.variants?.[0]?.inventory?.[0]?.quantity ?? 0);
 
     return {
       id: dto.id,
@@ -88,7 +96,7 @@ export class ProductService {
       barcodes: dto.barcodes || [],
       cat: catName.toLowerCase(),
       category: catName,
-      stock: dto.stock ?? dto.stockQuantity ?? dto.variants?.[0]?.inventory?.[0]?.quantity ?? 0,
+      stock: resolvedStock,
       price: finalPrice,
       cost: dto.costPrice !== undefined ? dto.costPrice : dto.cost,
       emoji: dto.emoji || '📦',
