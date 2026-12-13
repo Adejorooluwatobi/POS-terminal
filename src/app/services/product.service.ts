@@ -13,10 +13,10 @@ export class ProductService {
   private auth = inject(AuthService);
 
   getProducts(): Observable<Product[]> {
-    return this.api.get<any>('/api/products').pipe(
+    return this.api.get<any>('/api/products?page=1&size=500').pipe(
       map(res => {
         const items = res.items || res.data || res;
-        return Array.isArray(items) 
+        return Array.isArray(items)
           ? items.map(this.mapDtoToProduct).filter((p): p is Product => p !== null)
           : [];
       })
@@ -57,24 +57,21 @@ export class ProductService {
 
   private mapDtoToProduct = (dto: any): Product | null => {
     const currentStoreId = this.auth.currentStaff()?.store || localStorage.getItem('store_id');
+    const normalizedStoreId = currentStoreId?.toLowerCase();
     const storeStocks = Array.isArray(dto.storeStocks) ? dto.storeStocks : [];
-    const matchedStoreStock = currentStoreId
-      ? storeStocks.find((s: any) => s.storeId?.toLowerCase() === currentStoreId.toLowerCase())
+    const matchedStoreStock = normalizedStoreId
+      ? storeStocks.find((s: any) => s.storeId?.toLowerCase() === normalizedStoreId)
       : null;
-
-    // Only filter out products registered strictly to a different store if store is assigned
-    // and this store does not hold any inventory for the product
-    if (currentStoreId && dto.storeId && dto.storeId !== currentStoreId && !matchedStoreStock) {
-      return null;
-    }
 
     // Check for store price overrides
     let finalPrice = dto.basePrice !== undefined ? dto.basePrice : dto.price;
     let finalRollPrice = dto.rollPrice;
     let finalPackPrice = dto.packPrice;
 
-    if (dto.storeOverrides && Array.isArray(dto.storeOverrides)) {
-      const override = dto.storeOverrides.find((o: any) => o.storeId === currentStoreId && o.isActive);
+    if (normalizedStoreId && dto.storeOverrides && Array.isArray(dto.storeOverrides)) {
+      const override = dto.storeOverrides.find(
+        (o: any) => o.storeId?.toLowerCase() === normalizedStoreId && o.isActive
+      );
       if (override) {
         finalPrice = override.price;
         if (override.rollPrice) finalRollPrice = override.rollPrice;
