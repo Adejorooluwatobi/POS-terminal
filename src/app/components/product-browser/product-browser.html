@@ -60,7 +60,7 @@
           <h4 class="font-body-md text-[11px] font-medium text-on-surface truncate" [title]="p.name">{{ p.name }}</h4>
           <div class="flex items-center justify-between">
             <span class="font-label-code-md text-caption text-secondary font-semibold">₦{{ p.price.toLocaleString() }}</span>
-            <span class="font-caption text-[9px] text-on-surface-variant">Stk: {{ p.stock ?? '∞' }}</span>
+            <span class="font-caption text-[9px] text-on-surface-variant">Stk: {{ p.stock !== undefined && p.stock !== null ? p.stock.toLocaleString() : '∞' }}</span>
           </div>
         </div>
 
